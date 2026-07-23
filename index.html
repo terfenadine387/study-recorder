@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Study Recorder</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #1a1d24;
+    --surface-2: #22262f;
+    --border: #2e333d;
+    --text: #e8eaed;
+    --muted: #8b92a0;
+    --accent: #ff6b4a;
+    --accent-dim: #d9563a;
+    --green: #3ecf8e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Helvetica Neue", sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 20px 4px 16px;
+  }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  header .status-dot {
+    font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px;
+  }
+  .status-dot .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .status-dot.recording .dot { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+  .camera-wrap {
+    position: relative;
+    background: #000;
+    border-radius: var(--radius);
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--border);
+  }
+  video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+  .flash {
+    position: absolute; inset: 0; background: #fff; opacity: 0;
+    pointer-events: none; z-index: 2;
+  }
+  .flash.fire { animation: flash .35s ease-out; }
+  @keyframes flash { 0%{opacity:.85} 100%{opacity:0} }
+  .cam-overlay {
+    position: absolute; top: 10px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; font-size: 12px;
+    color: rgba(255,255,255,.85); text-shadow: 0 1px 2px rgba(0,0,0,.6);
+  }
+  #nextShot { font-variant-numeric: tabular-nums; }
+
+  /* プレビューを隠すカバー(カメラは裏で動作継続) */
+  .privacy-cover {
+    position: absolute; inset: 0; background: var(--bg);
+    display: none; align-items: center; justify-content: center; flex-direction: column;
+    gap: 10px; color: var(--muted); z-index: 3;
+  }
+  .camera-wrap.hidden-preview .privacy-cover { display: flex; }
+  .camera-wrap.hidden-preview .cam-overlay { display: none; }
+  .privacy-cover .pc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
+  .camera-wrap.hidden-preview.rec .privacy-cover .pc-dot { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+  .privacy-cover .pc-label { font-size: 12px; }
+
+  .controls { margin-top: 16px; }
+
+  /* トグルスイッチ / 設定行 */
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 14px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; margin-bottom: 12px; gap: 12px;
+  }
+  .setting-row .s-text { font-size: 14px; }
+  .setting-row .s-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .switch { position: relative; width: 48px; height: 28px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .track {
+    position: absolute; inset: 0; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 999px; transition: .2s; cursor: pointer; display: block;
+  }
+  .switch .track::before {
+    content: ''; position: absolute; width: 22px; height: 22px; left: 2px; top: 2px;
+    background: var(--muted); border-radius: 50%; transition: .2s;
+  }
+  .switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
+  .switch input:checked + .track::before { transform: translateX(20px); background: #fff; }
+
+  .interval-row { display: flex; gap: 8px; margin: 4px 0 14px; }
+  .interval-btn {
+    flex: 1; padding: 12px 0; border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); border-radius: 10px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+  }
+  .interval-btn.active { background: var(--surface-2); color: var(--text); border-color: var(--accent); }
+  .interval-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .main-btn {
+    width: 100%; padding: 17px; border: none; border-radius: var(--radius);
+    font-size: 17px; font-weight: 700; cursor: pointer; transition: transform .1s, background .2s;
+    background: var(--accent); color: #fff;
+  }
+  .main-btn:active { transform: scale(.98); }
+  .main-btn.stop { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+  .hint {
+    font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.5;
+  }
+
+  .gallery-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 28px 4px 12px;
+  }
+  .gallery-head h2 { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .gallery-head button {
+    background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer;
+    text-decoration: underline; padding: 4px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .cell {
+    position: relative; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden;
+    background: var(--surface); cursor: pointer;
+  }
+  .cell img { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .cell .time {
+    position: absolute; bottom: 0; left: 0; right: 0; font-size: 9px; padding: 3px 4px;
+    background: linear-gradient(transparent, rgba(0,0,0,.75)); color: #fff; text-align: right;
+  }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 30px 0; }
+
+  /* lightbox */
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 50;
+    display: none; align-items: center; justify-content: center; flex-direction: column;
+    padding: 20px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 78vh; border-radius: 10px; transform: scaleX(-1); }
+  .lightbox .lb-meta { color: var(--muted); font-size: 13px; margin-top: 14px; }
+  .lightbox .lb-actions { display: flex; gap: 12px; margin-top: 18px; }
+  .lightbox .lb-actions button {
+    padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer;
+  }
+  .lightbox .lb-actions .del { color: var(--accent); border-color: var(--accent-dim); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Study Recorder</h1>
+    <div class="status-dot" id="statusDot"><span class="dot"></span><span id="statusText">停止中</span></div>
+  </header>
+
+  <div class="camera-wrap" id="cameraWrap">
+    <video id="video" playsinline autoplay muted></video>
+    <div class="flash" id="flash"></div>
+    <div class="cam-overlay">
+      <span id="shotCount">0 枚</span>
+      <span id="nextShot"></span>
+    </div>
+    <div class="privacy-cover">
+      <span class="pc-dot"></span>
+      <span class="pc-label" id="pcLabel">プレビュー非表示</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="setting-row">
+      <div>
+        <div class="s-text">プレビューを表示しない</div>
+        <div class="s-sub">カメラは裏で動いたまま画面を隠します。撮影の点滅も消えます。</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="hidePreview">
+        <span class="track"></span>
+      </label>
+    </div>
+
+    <div class="interval-row" id="intervalRow">
+      <button class="interval-btn active" data-sec="60">1分</button>
+      <button class="interval-btn" data-sec="300">5分</button>
+      <button class="interval-btn" data-sec="600">10分</button>
+      <button class="interval-btn" data-sec="1800">30分</button>
+    </div>
+    <button class="main-btn" id="toggleBtn">記録を開始</button>
+    <p class="hint" id="hint">開始するとカメラ許可を求められます。画面はつけたままにしてください。</p>
+  </div>
+
+  <div class="gallery-head">
+    <h2>記録した写真</h2>
+    <button id="clearBtn">すべて削除</button>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="lightbox" id="lightbox">
+    <img id="lbImg" alt="">
+    <div class="lb-meta" id="lbMeta"></div>
+    <div class="lb-actions">
+      <button id="lbClose">閉じる</button>
+      <button class="del" id="lbDelete">この写真を削除</button>
+    </div>
+  </div>
+
+<script>
+// ---------- IndexedDB ----------
+const DB_NAME = 'studyRecorder', STORE = 'photos';
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = e => { e.target.result.createObjectStore(STORE, { keyPath: 'id' }); };
+    r.onsuccess = e => { db = e.target.result; res(); };
+    r.onerror = e => rej(e);
+  });
+}
+function tx(mode) { return db.transaction(STORE, mode).objectStore(STORE); }
+function addPhoto(p) { return new Promise((res, rej) => { const r = tx('readwrite').add(p); r.onsuccess = res; r.onerror = rej; }); }
+function getAllPhotos() { return new Promise((res, rej) => { const r = tx('readonly').getAll(); r.onsuccess = () => res(r.result); r.onerror = rej; }); }
+function deletePhoto(id) { return new Promise((res, rej) => { const r = tx('readwrite').delete(id); r.onsuccess = res; r.onerror = rej; }); }
+function clearPhotos() { return new Promise((res, rej) => { const r = tx('readwrite').clear(); r.onsuccess = res; r.onerror = rej; }); }
+
+// ---------- State ----------
+let stream = null, intervalId = null, countdownId = null;
+let intervalSec = 60, secsLeft = 0, shotCount = 0, wakeLock = null, recording = false;
+let hidePreview = false;
+
+const video = document.getElementById('video');
+const toggleBtn = document.getElementById('toggleBtn');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const shotCountEl = document.getElementById('shotCount');
+const nextShotEl = document.getElementById('nextShot');
+const hint = document.getElementById('hint');
+const grid = document.getElementById('grid');
+const flash = document.getElementById('flash');
+const cameraWrap = document.getElementById('cameraWrap');
+const hidePreviewInput = document.getElementById('hidePreview');
+const pcLabel = document.getElementById('pcLabel');
+
+// ---------- プレビュー表示切替 ----------
+hidePreviewInput.addEventListener('change', () => {
+  hidePreview = hidePreviewInput.checked;
+  cameraWrap.classList.toggle('hidden-preview', hidePreview);
+});
+
+// ---------- Camera ----------
+async function startCamera() {
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+    audio: false
+  });
+  video.srcObject = stream;
+  await video.play();
+}
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+}
+
+function capture() {
+  if (!video.videoWidth) return;
+  const scale = 640 / video.videoWidth;
+  const w = 640, h = Math.round(video.videoHeight * scale);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(video, 0, 0, w, h);
+  const dataUrl = c.toDataURL('image/jpeg', 0.5); // 低容量: 品質50%
+  const photo = { id: Date.now(), t: Date.now(), img: dataUrl };
+  addPhoto(photo).then(() => {
+    shotCount++;
+    shotCountEl.textContent = shotCount + ' 枚';
+    prependThumb(photo);
+    // プレビュー非表示のときは点滅演出も出さない
+    if (!hidePreview) { flash.classList.remove('fire'); void flash.offsetWidth; flash.classList.add('fire'); }
+  });
+}
+
+// ---------- Wake Lock ----------
+async function acquireWakeLock() {
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); }
+  catch (e) { /* 非対応時はスキップ */ }
+}
+function releaseWakeLock() { if (wakeLock) { wakeLock.release(); wakeLock = null; } }
+document.addEventListener('visibilitychange', async () => {
+  if (recording && document.visibilityState === 'visible') await acquireWakeLock();
+});
+
+// ---------- Recording control ----------
+async function start() {
+  try { await startCamera(); }
+  catch (e) {
+    hint.textContent = 'カメラにアクセスできませんでした。Safariのカメラ許可を確認してください。';
+    return;
+  }
+  await acquireWakeLock();
+  recording = true;
+  shotCount = 0; shotCountEl.textContent = '0 枚';
+  toggleBtn.textContent = '記録を停止';
+  toggleBtn.classList.add('stop');
+  statusDot.classList.add('recording');
+  statusText.textContent = '記録中';
+  cameraWrap.classList.add('rec');
+  pcLabel.textContent = '記録中';
+  hint.textContent = 'このタブを開いたまま・画面をつけたままにしてください。他アプリに切り替えると止まります。';
+  document.querySelectorAll('.interval-btn').forEach(b => b.disabled = true);
+
+  capture();                 // 開始直後に1枚
+  secsLeft = intervalSec;
+  tickCountdown();
+  countdownId = setInterval(tickCountdown, 1000);
+  intervalId = setInterval(() => { capture(); secsLeft = intervalSec; }, intervalSec * 1000);
+}
+function stop() {
+  recording = false;
+  clearInterval(intervalId); clearInterval(countdownId);
+  stopCamera(); releaseWakeLock();
+  toggleBtn.textContent = '記録を開始';
+  toggleBtn.classList.remove('stop');
+  statusDot.classList.remove('recording');
+  statusText.textContent = '停止中';
+  cameraWrap.classList.remove('rec');
+  pcLabel.textContent = 'プレビュー非表示';
+  nextShotEl.textContent = '';
+  hint.textContent = '開始するとカメラ許可を求められます。画面はつけたままにしてください。';
+  document.querySelectorAll('.interval-btn').forEach(b => b.disabled = false);
+}
+function tickCountdown() {
+  const m = Math.floor(secsLeft / 60), s = secsLeft % 60;
+  nextShotEl.textContent = '次: ' + m + ':' + String(s).padStart(2, '0');
+  if (secsLeft > 0) secsLeft--;
+}
+
+toggleBtn.addEventListener('click', () => recording ? stop() : start());
+
+document.getElementById('intervalRow').addEventListener('click', e => {
+  const btn = e.target.closest('.interval-btn');
+  if (!btn || btn.disabled) return;
+  document.querySelectorAll('.interval-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  intervalSec = parseInt(btn.dataset.sec, 10);
+});
+
+// ---------- Gallery ----------
+function fmtTime(t) {
+  const d = new Date(t);
+  return d.getMonth()+1 + '/' + d.getDate() + ' ' +
+         String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+function makeCell(p) {
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  cell.dataset.id = p.id;
+  cell.innerHTML = '<img src="'+p.img+'" alt=""><span class="time">'+fmtTime(p.t)+'</span>';
+  cell.addEventListener('click', () => openLightbox(p));
+  return cell;
+}
+function prependThumb(p) {
+  const empty = grid.querySelector('.empty');
+  if (empty) empty.remove();
+  grid.prepend(makeCell(p));
+}
+async function renderGallery() {
+  const photos = (await getAllPhotos()).sort((a,b) => b.t - a.t);
+  grid.innerHTML = '';
+  if (!photos.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">まだ写真がありません</div>'; return; }
+  photos.forEach(p => grid.appendChild(makeCell(p)));
+}
+
+// ---------- Lightbox ----------
+const lightbox = document.getElementById('lightbox');
+const lbImg = document.getElementById('lbImg');
+const lbMeta = document.getElementById('lbMeta');
+let currentPhoto = null;
+function openLightbox(p) {
+  currentPhoto = p;
+  lbImg.src = p.img;
+  lbMeta.textContent = fmtTime(p.t);
+  lightbox.classList.add('open');
+}
+document.getElementById('lbClose').addEventListener('click', () => lightbox.classList.remove('open'));
+document.getElementById('lbDelete').addEventListener('click', async () => {
+  if (!currentPhoto) return;
+  await deletePhoto(currentPhoto.id);
+  lightbox.classList.remove('open');
+  renderGallery();
+});
+lightbox.addEventListener('click', e => { if (e.target === lightbox) lightbox.classList.remove('open'); });
+
+document.getElementById('clearBtn').addEventListener('click', async () => {
+  if (confirm('保存したすべての写真を削除しますか？')) { await clearPhotos(); renderGallery(); }
+});
+
+// ---------- Init ----------
+(async () => { await openDB(); await renderGallery(); })();
+window.addEventListener('beforeunload', () => { stopCamera(); releaseWakeLock(); });
+</script>
+</body>
+</html>
