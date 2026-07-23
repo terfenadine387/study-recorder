@@ -32,32 +32,21 @@
     margin: 0 auto;
   }
   header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+    display: flex; align-items: baseline; justify-content: space-between;
     padding: 20px 4px 16px;
   }
   header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-  header .status-dot {
-    font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px;
-  }
+  header .status-dot { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
   .status-dot .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
   .status-dot.recording .dot { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
   @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
 
   .camera-wrap {
-    position: relative;
-    background: #000;
-    border-radius: var(--radius);
-    overflow: hidden;
-    aspect-ratio: 4 / 3;
-    border: 1px solid var(--border);
+    position: relative; background: #000; border-radius: var(--radius); overflow: hidden;
+    aspect-ratio: 4 / 3; border: 1px solid var(--border);
   }
   video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
-  .flash {
-    position: absolute; inset: 0; background: #fff; opacity: 0;
-    pointer-events: none; z-index: 2;
-  }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 2; }
   .flash.fire { animation: flash .35s ease-out; }
   @keyframes flash { 0%{opacity:.85} 100%{opacity:0} }
   .cam-overlay {
@@ -66,8 +55,6 @@
     color: rgba(255,255,255,.85); text-shadow: 0 1px 2px rgba(0,0,0,.6);
   }
   #nextShot { font-variant-numeric: tabular-nums; }
-
-  /* プレビューを隠すカバー(カメラは裏で動作継続) */
   .privacy-cover {
     position: absolute; inset: 0; background: var(--bg);
     display: none; align-items: center; justify-content: center; flex-direction: column;
@@ -80,8 +67,6 @@
   .privacy-cover .pc-label { font-size: 12px; }
 
   .controls { margin-top: 16px; }
-
-  /* トグルスイッチ / 設定行 */
   .setting-row {
     display: flex; align-items: center; justify-content: space-between;
     padding: 13px 14px; background: var(--surface); border: 1px solid var(--border);
@@ -102,41 +87,36 @@
   .switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
   .switch input:checked + .track::before { transform: translateX(20px); background: #fff; }
 
-  .interval-row { display: flex; gap: 8px; margin: 4px 0 14px; }
-  .interval-btn {
-    flex: 1; padding: 12px 0; border: 1px solid var(--border); background: var(--surface);
-    color: var(--muted); border-radius: 10px; font-size: 14px; font-weight: 600;
+  .field-label { font-size: 12px; color: var(--muted); margin: 4px 4px 6px; }
+  .seg-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .seg-btn {
+    flex: 1; padding: 11px 0; border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); border-radius: 10px; font-size: 13px; font-weight: 600;
     cursor: pointer; transition: all .15s;
   }
-  .interval-btn.active { background: var(--surface-2); color: var(--text); border-color: var(--accent); }
-  .interval-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .seg-btn.active { background: var(--surface-2); color: var(--text); border-color: var(--accent); }
+  .seg-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .seg-btn small { display: block; font-size: 10px; font-weight: 400; opacity: .7; margin-top: 2px; }
 
   .main-btn {
     width: 100%; padding: 17px; border: none; border-radius: var(--radius);
     font-size: 17px; font-weight: 700; cursor: pointer; transition: transform .1s, background .2s;
-    background: var(--accent); color: #fff;
+    background: var(--accent); color: #fff; margin-top: 4px;
   }
   .main-btn:active { transform: scale(.98); }
   .main-btn.stop { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.5; }
 
-  .hint {
-    font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.5;
-  }
-
-  .gallery-head {
-    display: flex; align-items: center; justify-content: space-between;
-    margin: 28px 4px 12px;
-  }
+  .gallery-head { display: flex; align-items: center; justify-content: space-between; margin: 28px 4px 12px; }
   .gallery-head h2 { font-size: 15px; font-weight: 600; color: var(--muted); }
-  .gallery-head button {
+  .gallery-actions { display: flex; gap: 14px; }
+  .gallery-actions button {
     background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer;
     text-decoration: underline; padding: 4px;
   }
+  .gallery-actions button.save { color: var(--green); }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .cell {
-    position: relative; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden;
-    background: var(--surface); cursor: pointer;
-  }
+  .cell { position: relative; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; background: var(--surface); cursor: pointer; }
   .cell img { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
   .cell .time {
     position: absolute; bottom: 0; left: 0; right: 0; font-size: 9px; padding: 3px 4px;
@@ -144,11 +124,9 @@
   }
   .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 30px 0; }
 
-  /* lightbox */
   .lightbox {
     position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 50;
-    display: none; align-items: center; justify-content: center; flex-direction: column;
-    padding: 20px;
+    display: none; align-items: center; justify-content: center; flex-direction: column; padding: 20px;
   }
   .lightbox.open { display: flex; }
   .lightbox img { max-width: 100%; max-height: 78vh; border-radius: 10px; transform: scaleX(-1); }
@@ -159,6 +137,23 @@
     background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer;
   }
   .lightbox .lb-actions .del { color: var(--accent); border-color: var(--accent-dim); }
+
+  .dimmer {
+    position: fixed; inset: 0; background: #000; z-index: 40;
+    display: none; align-items: center; justify-content: center;
+    transition: opacity .4s; opacity: .96;
+  }
+  .dimmer.on { display: flex; }
+  .dimmer .d-inner { text-align: center; color: #2a2f38; }
+  .dimmer .d-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-dim); margin: 0 auto 10px; animation: pulse 2s ease-in-out infinite; }
+  .dimmer .d-text { font-size: 12px; letter-spacing: .05em; }
+  .toast {
+    position: fixed; bottom: calc(env(safe-area-inset-bottom) + 20px); left: 50%; transform: translateX(-50%);
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    padding: 11px 18px; border-radius: 999px; font-size: 13px; z-index: 60; opacity: 0;
+    transition: opacity .3s; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
@@ -186,25 +181,42 @@
         <div class="s-text">プレビューを表示しない</div>
         <div class="s-sub">カメラは裏で動いたまま画面を隠します。撮影の点滅も消えます。</div>
       </div>
-      <label class="switch">
-        <input type="checkbox" id="hidePreview">
-        <span class="track"></span>
-      </label>
+      <label class="switch"><input type="checkbox" id="hidePreview"><span class="track"></span></label>
     </div>
 
-    <div class="interval-row" id="intervalRow">
-      <button class="interval-btn active" data-sec="60">1分</button>
-      <button class="interval-btn" data-sec="300">5分</button>
-      <button class="interval-btn" data-sec="600">10分</button>
-      <button class="interval-btn" data-sec="1800">30分</button>
+    <div class="setting-row">
+      <div>
+        <div class="s-text">記録中に画面を暗くする</div>
+        <div class="s-sub">開始後に画面を暗くして省電力に。タッチすると明るく戻ります。</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="autoDim" checked><span class="track"></span></label>
     </div>
+
+    <div class="field-label">撮影間隔</div>
+    <div class="seg-row" id="intervalRow">
+      <button class="seg-btn active" data-sec="60">1分</button>
+      <button class="seg-btn" data-sec="300">5分</button>
+      <button class="seg-btn" data-sec="600">10分</button>
+      <button class="seg-btn" data-sec="1800">30分</button>
+    </div>
+
+    <div class="field-label">画質（容量）</div>
+    <div class="seg-row" id="qualityRow">
+      <button class="seg-btn" data-w="320" data-q="0.4">低<small>~13KB</small></button>
+      <button class="seg-btn active" data-w="480" data-q="0.4">中<small>~28KB</small></button>
+      <button class="seg-btn" data-w="640" data-q="0.5">高<small>~57KB</small></button>
+    </div>
+
     <button class="main-btn" id="toggleBtn">記録を開始</button>
     <p class="hint" id="hint">開始するとカメラ許可を求められます。画面はつけたままにしてください。</p>
   </div>
 
   <div class="gallery-head">
-    <h2>記録した写真</h2>
-    <button id="clearBtn">すべて削除</button>
+    <h2 id="galleryTitle">記録した写真</h2>
+    <div class="gallery-actions">
+      <button class="save" id="saveBtn">まとめて保存</button>
+      <button id="clearBtn">全削除</button>
+    </div>
   </div>
   <div class="grid" id="grid"></div>
 
@@ -217,6 +229,13 @@
     </div>
   </div>
 
+  <div class="dimmer" id="dimmer">
+    <div class="d-inner"><div class="d-dot"></div><div class="d-text">記録中 — タッチで表示</div></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 // ---------- IndexedDB ----------
 const DB_NAME = 'studyRecorder', STORE = 'photos';
@@ -236,178 +255,209 @@ function deletePhoto(id) { return new Promise((res, rej) => { const r = tx('read
 function clearPhotos() { return new Promise((res, rej) => { const r = tx('readwrite').clear(); r.onsuccess = res; r.onerror = rej; }); }
 
 // ---------- State ----------
-let stream = null, intervalId = null, countdownId = null;
-let intervalSec = 60, secsLeft = 0, shotCount = 0, wakeLock = null, recording = false;
-let hidePreview = false;
+let stream=null, intervalId=null, countdownId=null;
+let intervalSec=60, secsLeft=0, shotCount=0, wakeLock=null, recording=false;
+let hidePreview=false, autoDim=true, capW=480, capQ=0.4, dimTimer=null;
+let lastSig=null, staleStreak=0;
 
-const video = document.getElementById('video');
-const toggleBtn = document.getElementById('toggleBtn');
-const statusDot = document.getElementById('statusDot');
-const statusText = document.getElementById('statusText');
-const shotCountEl = document.getElementById('shotCount');
-const nextShotEl = document.getElementById('nextShot');
-const hint = document.getElementById('hint');
-const grid = document.getElementById('grid');
-const flash = document.getElementById('flash');
-const cameraWrap = document.getElementById('cameraWrap');
-const hidePreviewInput = document.getElementById('hidePreview');
-const pcLabel = document.getElementById('pcLabel');
+const $ = id => document.getElementById(id);
+const video=$('video'), toggleBtn=$('toggleBtn'), statusDot=$('statusDot'), statusText=$('statusText');
+const shotCountEl=$('shotCount'), nextShotEl=$('nextShot'), hint=$('hint'), grid=$('grid'), flash=$('flash');
+const cameraWrap=$('cameraWrap'), pcLabel=$('pcLabel'), dimmer=$('dimmer'), toast=$('toast'), galleryTitle=$('galleryTitle');
 
-// ---------- プレビュー表示切替 ----------
-hidePreviewInput.addEventListener('change', () => {
-  hidePreview = hidePreviewInput.checked;
+function showToast(msg, ms=2200){ toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'), ms); }
+
+// ---------- Settings toggles ----------
+$('hidePreview').addEventListener('change', e => {
+  hidePreview = e.target.checked;
   cameraWrap.classList.toggle('hidden-preview', hidePreview);
+});
+$('autoDim').addEventListener('change', e => { autoDim = e.target.checked; });
+
+$('intervalRow').addEventListener('click', e => {
+  const b=e.target.closest('.seg-btn'); if(!b||b.disabled) return;
+  $('intervalRow').querySelectorAll('.seg-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); intervalSec=parseInt(b.dataset.sec,10);
+});
+$('qualityRow').addEventListener('click', e => {
+  const b=e.target.closest('.seg-btn'); if(!b||b.disabled) return;
+  $('qualityRow').querySelectorAll('.seg-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); capW=parseInt(b.dataset.w,10); capQ=parseFloat(b.dataset.q);
 });
 
 // ---------- Camera ----------
 async function startCamera() {
   stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-    audio: false
+    video: { facingMode:'user', width:{ideal:capW}, height:{ideal:Math.round(capW*3/4)} }, audio:false
   });
-  video.srcObject = stream;
-  await video.play();
+  video.srcObject = stream; await video.play();
 }
-function stopCamera() {
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+function stopCamera(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } }
+
+// 撮影直前に「最新フレーム」を確実に取り込むための待機
+function waitForFreshFrame(timeout=700){
+  return new Promise(resolve=>{
+    let done=false;
+    const finish=()=>{ if(!done){ done=true; resolve(); } };
+    if(typeof video.requestVideoFrameCallback === 'function'){
+      try { video.requestVideoFrameCallback(()=>finish()); } catch(e){ finish(); }
+    } else {
+      requestAnimationFrame(()=>requestAnimationFrame(finish));
+    }
+    setTimeout(finish, timeout); // 保険: いつまでも待たない
+  });
 }
 
-function capture() {
-  if (!video.videoWidth) return;
-  const scale = 640 / video.videoWidth;
-  const w = 640, h = Math.round(video.videoHeight * scale);
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  c.getContext('2d').drawImage(video, 0, 0, w, h);
-  const dataUrl = c.toDataURL('image/jpeg', 0.5); // 低容量: 品質50%
-  const photo = { id: Date.now(), t: Date.now(), img: dataUrl };
-  addPhoto(photo).then(() => {
-    shotCount++;
-    shotCountEl.textContent = shotCount + ' 枚';
-    prependThumb(photo);
-    // プレビュー非表示のときは点滅演出も出さない
-    if (!hidePreview) { flash.classList.remove('fire'); void flash.offsetWidth; flash.classList.add('fire'); }
+// 画像の簡易シグネチャ(数点をサンプルして "前回と同じか" を判定)
+function frameSignature(ctx, w, h){
+  try {
+    const pts=[[w>>2,h>>2],[w>>1,h>>1],[(3*w)>>2,(3*h)>>2],[(3*w)>>2,h>>2],[w>>2,(3*h)>>2]];
+    let s='';
+    pts.forEach(([x,y])=>{ const d=ctx.getImageData(x,y,1,1).data; s+=d[0]+','+d[1]+','+d[2]+'|'; });
+    return s;
+  } catch(e){ return null; }
+}
+
+async function capture() {
+  if(!video.videoWidth || !recording) return;
+
+  // まず最新フレームを待ってから描画する(暗転・省電力でも新しい映像を取り込む)
+  await waitForFreshFrame();
+  if(!recording) return;
+
+  const w=capW, h=Math.round(video.videoHeight*(capW/video.videoWidth));
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const ctx=c.getContext('2d');
+  ctx.drawImage(video,0,0,w,h);
+
+  // 前回と同じフレームなら、もう一度だけフレームを待って撮り直す(二重の保険)
+  let sig=frameSignature(ctx,w,h);
+  if(sig && sig===lastSig){
+    await waitForFreshFrame(500);
+    if(!recording) return;
+    ctx.drawImage(video,0,0,w,h);
+    sig=frameSignature(ctx,w,h);
+  }
+
+  // それでも同じなら「更新が止まっている」とみなしてカウント
+  if(sig && sig===lastSig){ staleStreak++; } else { staleStreak=0; }
+  lastSig = sig;
+
+  if(staleStreak>=3){
+    hint.textContent='カメラ映像の更新が止まっている可能性があります。画面を一度タッチするか、記録を入れ直してください。';
+  }
+
+  const dataUrl=c.toDataURL('image/jpeg', capQ);
+  const photo={ id:Date.now(), t:Date.now(), img:dataUrl };
+  addPhoto(photo).then(()=>{
+    shotCount++; shotCountEl.textContent=shotCount+' 枚';
+    prependThumb(photo); updateGalleryTitle();
+    if(!hidePreview){ flash.classList.remove('fire'); void flash.offsetWidth; flash.classList.add('fire'); }
   });
 }
 
 // ---------- Wake Lock ----------
-async function acquireWakeLock() {
-  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); }
-  catch (e) { /* 非対応時はスキップ */ }
+async function acquireWakeLock(){ try{ if('wakeLock' in navigator) wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
+function releaseWakeLock(){ if(wakeLock){ wakeLock.release(); wakeLock=null; } }
+document.addEventListener('visibilitychange', async()=>{ if(recording&&document.visibilityState==='visible') await acquireWakeLock(); });
+
+// ---------- Dimmer (省電力・タッチで解除) ----------
+function scheduleDim(delay=8000){
+  if(!autoDim||!recording) return;
+  clearTimeout(dimTimer);
+  dimTimer=setTimeout(()=>{ if(recording&&autoDim) dimmer.classList.add('on'); }, delay);
 }
-function releaseWakeLock() { if (wakeLock) { wakeLock.release(); wakeLock = null; } }
-document.addEventListener('visibilitychange', async () => {
-  if (recording && document.visibilityState === 'visible') await acquireWakeLock();
-});
+function wakeScreen(){ dimmer.classList.remove('on'); scheduleDim(); }
+dimmer.addEventListener('click', wakeScreen);
+document.body.addEventListener('touchstart', ()=>{ if(dimmer.classList.contains('on')) wakeScreen(); }, {passive:true});
 
-// ---------- Recording control ----------
+// ---------- Recording ----------
 async function start() {
-  try { await startCamera(); }
-  catch (e) {
-    hint.textContent = 'カメラにアクセスできませんでした。Safariのカメラ許可を確認してください。';
-    return;
-  }
+  try{ await startCamera(); }
+  catch(e){ hint.textContent='カメラにアクセスできませんでした。Safariのカメラ許可を確認してください。'; return; }
   await acquireWakeLock();
-  recording = true;
-  shotCount = 0; shotCountEl.textContent = '0 枚';
-  toggleBtn.textContent = '記録を停止';
-  toggleBtn.classList.add('stop');
-  statusDot.classList.add('recording');
-  statusText.textContent = '記録中';
-  cameraWrap.classList.add('rec');
-  pcLabel.textContent = '記録中';
-  hint.textContent = 'このタブを開いたまま・画面をつけたままにしてください。他アプリに切り替えると止まります。';
-  document.querySelectorAll('.interval-btn').forEach(b => b.disabled = true);
-
-  capture();                 // 開始直後に1枚
-  secsLeft = intervalSec;
-  tickCountdown();
-  countdownId = setInterval(tickCountdown, 1000);
-  intervalId = setInterval(() => { capture(); secsLeft = intervalSec; }, intervalSec * 1000);
+  recording=true; shotCount=0; shotCountEl.textContent='0 枚'; lastSig=null; staleStreak=0;
+  toggleBtn.textContent='記録を停止'; toggleBtn.classList.add('stop');
+  statusDot.classList.add('recording'); statusText.textContent='記録中';
+  cameraWrap.classList.add('rec'); pcLabel.textContent='記録中';
+  hint.textContent='このタブを開いたまま・画面をつけたままにしてください。他アプリに切り替えると止まります。';
+  document.querySelectorAll('#intervalRow .seg-btn, #qualityRow .seg-btn, #hidePreview').forEach(b=>b.disabled=true);
+  await capture(); secsLeft=intervalSec; tickCountdown();
+  countdownId=setInterval(tickCountdown,1000);
+  intervalId=setInterval(()=>{ capture(); secsLeft=intervalSec; }, intervalSec*1000);
+  scheduleDim();
 }
 function stop() {
-  recording = false;
-  clearInterval(intervalId); clearInterval(countdownId);
-  stopCamera(); releaseWakeLock();
-  toggleBtn.textContent = '記録を開始';
-  toggleBtn.classList.remove('stop');
-  statusDot.classList.remove('recording');
-  statusText.textContent = '停止中';
-  cameraWrap.classList.remove('rec');
-  pcLabel.textContent = 'プレビュー非表示';
-  nextShotEl.textContent = '';
-  hint.textContent = '開始するとカメラ許可を求められます。画面はつけたままにしてください。';
-  document.querySelectorAll('.interval-btn').forEach(b => b.disabled = false);
+  recording=false; clearInterval(intervalId); clearInterval(countdownId); clearTimeout(dimTimer);
+  stopCamera(); releaseWakeLock(); dimmer.classList.remove('on');
+  toggleBtn.textContent='記録を開始'; toggleBtn.classList.remove('stop');
+  statusDot.classList.remove('recording'); statusText.textContent='停止中';
+  cameraWrap.classList.remove('rec'); pcLabel.textContent='プレビュー非表示';
+  nextShotEl.textContent='';
+  hint.textContent='開始するとカメラ許可を求められます。画面はつけたままにしてください。';
+  document.querySelectorAll('#intervalRow .seg-btn, #qualityRow .seg-btn, #hidePreview').forEach(b=>b.disabled=false);
 }
 function tickCountdown() {
-  const m = Math.floor(secsLeft / 60), s = secsLeft % 60;
-  nextShotEl.textContent = '次: ' + m + ':' + String(s).padStart(2, '0');
-  if (secsLeft > 0) secsLeft--;
+  const m=Math.floor(secsLeft/60), s=secsLeft%60;
+  nextShotEl.textContent='次: '+m+':'+String(s).padStart(2,'0');
+  if(secsLeft>0) secsLeft--;
 }
-
-toggleBtn.addEventListener('click', () => recording ? stop() : start());
-
-document.getElementById('intervalRow').addEventListener('click', e => {
-  const btn = e.target.closest('.interval-btn');
-  if (!btn || btn.disabled) return;
-  document.querySelectorAll('.interval-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  intervalSec = parseInt(btn.dataset.sec, 10);
-});
+toggleBtn.addEventListener('click', ()=> recording ? stop() : start());
 
 // ---------- Gallery ----------
-function fmtTime(t) {
-  const d = new Date(t);
-  return d.getMonth()+1 + '/' + d.getDate() + ' ' +
-         String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+function fmtTime(t){ const d=new Date(t); return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function fmtFile(t){ const d=new Date(t); const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+function makeCell(p){
+  const cell=document.createElement('div'); cell.className='cell'; cell.dataset.id=p.id;
+  cell.innerHTML='<img src="'+p.img+'" alt=""><span class="time">'+fmtTime(p.t)+'</span>';
+  cell.addEventListener('click', ()=>openLightbox(p)); return cell;
 }
-function makeCell(p) {
-  const cell = document.createElement('div');
-  cell.className = 'cell';
-  cell.dataset.id = p.id;
-  cell.innerHTML = '<img src="'+p.img+'" alt=""><span class="time">'+fmtTime(p.t)+'</span>';
-  cell.addEventListener('click', () => openLightbox(p));
-  return cell;
+function prependThumb(p){ const e=grid.querySelector('.empty'); if(e)e.remove(); grid.prepend(makeCell(p)); }
+async function updateGalleryTitle(){
+  const photos=await getAllPhotos();
+  let bytes=0; photos.forEach(p=>{ bytes += Math.round((p.img.length-22)*3/4); });
+  const mb=bytes/1024/1024;
+  galleryTitle.textContent = `記録した写真 (${photos.length}枚 / 約${mb<1?(bytes/1024).toFixed(0)+'KB':mb.toFixed(1)+'MB'})`;
 }
-function prependThumb(p) {
-  const empty = grid.querySelector('.empty');
-  if (empty) empty.remove();
-  grid.prepend(makeCell(p));
-}
-async function renderGallery() {
-  const photos = (await getAllPhotos()).sort((a,b) => b.t - a.t);
-  grid.innerHTML = '';
-  if (!photos.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">まだ写真がありません</div>'; return; }
-  photos.forEach(p => grid.appendChild(makeCell(p)));
+async function renderGallery(){
+  const photos=(await getAllPhotos()).sort((a,b)=>b.t-a.t);
+  grid.innerHTML='';
+  if(!photos.length){ grid.innerHTML='<div class="empty" style="grid-column:1/-1">まだ写真がありません</div>'; }
+  else photos.forEach(p=>grid.appendChild(makeCell(p)));
+  updateGalleryTitle();
 }
 
 // ---------- Lightbox ----------
-const lightbox = document.getElementById('lightbox');
-const lbImg = document.getElementById('lbImg');
-const lbMeta = document.getElementById('lbMeta');
-let currentPhoto = null;
-function openLightbox(p) {
-  currentPhoto = p;
-  lbImg.src = p.img;
-  lbMeta.textContent = fmtTime(p.t);
-  lightbox.classList.add('open');
-}
-document.getElementById('lbClose').addEventListener('click', () => lightbox.classList.remove('open'));
-document.getElementById('lbDelete').addEventListener('click', async () => {
-  if (!currentPhoto) return;
-  await deletePhoto(currentPhoto.id);
-  lightbox.classList.remove('open');
-  renderGallery();
-});
-lightbox.addEventListener('click', e => { if (e.target === lightbox) lightbox.classList.remove('open'); });
+const lightbox=$('lightbox'), lbImg=$('lbImg'), lbMeta=$('lbMeta');
+let currentPhoto=null;
+function openLightbox(p){ currentPhoto=p; lbImg.src=p.img; lbMeta.textContent=fmtTime(p.t); lightbox.classList.add('open'); }
+$('lbClose').addEventListener('click', ()=>lightbox.classList.remove('open'));
+$('lbDelete').addEventListener('click', async()=>{ if(!currentPhoto)return; await deletePhoto(currentPhoto.id); lightbox.classList.remove('open'); renderGallery(); });
+lightbox.addEventListener('click', e=>{ if(e.target===lightbox) lightbox.classList.remove('open'); });
 
-document.getElementById('clearBtn').addEventListener('click', async () => {
-  if (confirm('保存したすべての写真を削除しますか？')) { await clearPhotos(); renderGallery(); }
+// ---------- まとめて保存 (ZIP) ----------
+$('saveBtn').addEventListener('click', async()=>{
+  const photos=(await getAllPhotos()).sort((a,b)=>a.t-b.t);
+  if(!photos.length){ showToast('保存する写真がありません'); return; }
+  showToast('ZIPを作成中…');
+  try{
+    const zip=new JSZip();
+    photos.forEach(p=>{ const b64=p.img.split(',')[1]; zip.file(`study_${fmtFile(p.t)}.jpg`, b64, {base64:true}); });
+    const blob=await zip.generateAsync({type:'blob'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=`study-photos_${fmtFile(Date.now())}.zip`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    showToast(`${photos.length}枚をZIPに保存しました`);
+  }catch(e){ showToast('保存に失敗しました'); }
 });
+
+$('clearBtn').addEventListener('click', async()=>{ if(confirm('保存したすべての写真を削除しますか？')){ await clearPhotos(); renderGallery(); } });
 
 // ---------- Init ----------
-(async () => { await openDB(); await renderGallery(); })();
-window.addEventListener('beforeunload', () => { stopCamera(); releaseWakeLock(); });
+(async()=>{ await openDB(); await renderGallery(); })();
+window.addEventListener('beforeunload', ()=>{ stopCamera(); releaseWakeLock(); });
 </script>
 </body>
 </html>
