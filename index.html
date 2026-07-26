@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>Study Recorder</title>
 <style>
   :root {
@@ -235,7 +239,7 @@
 
   <div class="toast" id="toast"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="./jszip.min.js"></script>
 <script>
 // ---------- IndexedDB ----------
 const DB_NAME = 'studyRecorder', STORE = 'photos';
@@ -454,6 +458,13 @@ $('saveBtn').addEventListener('click', async()=>{
 });
 
 $('clearBtn').addEventListener('click', async()=>{ if(confirm('保存したすべての写真を削除しますか？')){ await clearPhotos(); renderGallery(); } });
+
+// ---------- Service Worker (オフライン対応) ----------
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{ /* 登録失敗時も通常動作は継続 */ });
+  });
+}
 
 // ---------- Init ----------
 (async()=>{ await openDB(); await renderGallery(); })();
