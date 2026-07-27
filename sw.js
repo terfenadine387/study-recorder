@@ -1,6 +1,6 @@
 // Study Recorder - Service Worker (オフライン対応)
 // キャッシュ名。ファイルを更新したら末尾の数字を上げると、古いキャッシュが破棄され新版に切り替わる。
-const CACHE = 'study-recorder-v1';
+const CACHE = 'study-recorder-v3';
 
 // オフラインで必要なファイル一式
 const ASSETS = [
