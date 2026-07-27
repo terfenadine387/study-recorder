@@ -119,6 +119,21 @@
     text-decoration: underline; padding: 4px;
   }
   .gallery-actions button.save { color: var(--green); }
+
+  /* セッション区切り */
+  .session { margin-bottom: 22px; }
+  .session-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 12px; background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: 10px; margin-bottom: 10px;
+  }
+  .session-bar .sess-meta { min-width: 0; }
+  .session-bar .sess-time { font-size: 13px; font-weight: 600; }
+  .session-bar .sess-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .session-bar .sess-save {
+    flex-shrink: 0; background: var(--surface-2); border: 1px solid var(--border); color: var(--green);
+    font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+  }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .cell { position: relative; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; background: var(--surface); cursor: pointer; }
   .cell img { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
@@ -128,19 +143,35 @@
   }
   .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 30px 0; }
 
+  /* ライトボックス(スワイプ対応) */
   .lightbox {
-    position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 50;
-    display: none; align-items: center; justify-content: center; flex-direction: column; padding: 20px;
+    position: fixed; inset: 0; background: rgba(0,0,0,.94); z-index: 50;
+    display: none; flex-direction: column; padding: 20px;
   }
   .lightbox.open { display: flex; }
-  .lightbox img { max-width: 100%; max-height: 78vh; border-radius: 10px; transform: scaleX(-1); }
-  .lightbox .lb-meta { color: var(--muted); font-size: 13px; margin-top: 14px; }
-  .lightbox .lb-actions { display: flex; gap: 12px; margin-top: 18px; }
-  .lightbox .lb-actions button {
+  .lb-stage {
+    flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; touch-action: pan-y;
+  }
+  .lb-track { display: flex; height: 100%; will-change: transform; }
+  .lb-slide { min-width: 100%; display: flex; align-items: center; justify-content: center; }
+  .lb-slide img { max-width: 100%; max-height: 72vh; border-radius: 10px; transform: scaleX(-1); }
+  .lb-nav {
+    position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px;
+    border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+    color: #fff; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .lb-nav.prev { left: 4px; } .lb-nav.next { right: 4px; }
+  .lb-nav:disabled { opacity: .25; cursor: default; }
+  .lb-bottom { text-align: center; padding-top: 14px; }
+  .lb-meta { color: var(--muted); font-size: 13px; }
+  .lb-count { color: var(--dim, #5a6478); font-size: 12px; margin-top: 4px; }
+  .lb-actions { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
+  .lb-actions button {
     padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border);
     background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer;
   }
-  .lightbox .lb-actions .del { color: var(--accent); border-color: var(--accent-dim); }
+  .lb-actions .del { color: var(--accent); border-color: var(--accent-dim); }
 
   .dimmer {
     position: fixed; inset: 0; background: #000; z-index: 40;
@@ -218,18 +249,25 @@
   <div class="gallery-head">
     <h2 id="galleryTitle">記録した写真</h2>
     <div class="gallery-actions">
-      <button class="save" id="saveBtn">まとめて保存</button>
+      <button class="save" id="saveAllBtn">全体を保存</button>
       <button id="clearBtn">全削除</button>
     </div>
   </div>
-  <div class="grid" id="grid"></div>
+  <div id="sessions"></div>
 
   <div class="lightbox" id="lightbox">
-    <img id="lbImg" alt="">
-    <div class="lb-meta" id="lbMeta"></div>
-    <div class="lb-actions">
-      <button id="lbClose">閉じる</button>
-      <button class="del" id="lbDelete">この写真を削除</button>
+    <div class="lb-stage" id="lbStage">
+      <div class="lb-track" id="lbTrack"></div>
+      <button class="lb-nav prev" id="lbPrev">‹</button>
+      <button class="lb-nav next" id="lbNext">›</button>
+    </div>
+    <div class="lb-bottom">
+      <div class="lb-meta" id="lbMeta"></div>
+      <div class="lb-count" id="lbCount"></div>
+      <div class="lb-actions">
+        <button id="lbClose">閉じる</button>
+        <button class="del" id="lbDelete">この写真を削除</button>
+      </div>
     </div>
   </div>
 
@@ -241,146 +279,111 @@
 
 <script src="./jszip.min.js"></script>
 <script>
-// ---------- IndexedDB ----------
-const DB_NAME = 'studyRecorder', STORE = 'photos';
+// ============ IndexedDB (photos + sessions) ============
+const DB_NAME='studyRecorder', STORE='photos', SSTORE='sessions', DB_VER=2;
 let db;
-function openDB() {
-  return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 1);
-    r.onupgradeneeded = e => { e.target.result.createObjectStore(STORE, { keyPath: 'id' }); };
-    r.onsuccess = e => { db = e.target.result; res(); };
-    r.onerror = e => rej(e);
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open(DB_NAME, DB_VER);
+    r.onupgradeneeded=e=>{
+      const d=e.target.result;
+      if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE,{keyPath:'id'});
+      if(!d.objectStoreNames.contains(SSTORE)) d.createObjectStore(SSTORE,{keyPath:'id'});
+    };
+    r.onsuccess=e=>{ db=e.target.result; res(); };
+    r.onerror=e=>rej(e);
   });
 }
-function tx(mode) { return db.transaction(STORE, mode).objectStore(STORE); }
-function addPhoto(p) { return new Promise((res, rej) => { const r = tx('readwrite').add(p); r.onsuccess = res; r.onerror = rej; }); }
-function getAllPhotos() { return new Promise((res, rej) => { const r = tx('readonly').getAll(); r.onsuccess = () => res(r.result); r.onerror = rej; }); }
-function deletePhoto(id) { return new Promise((res, rej) => { const r = tx('readwrite').delete(id); r.onsuccess = res; r.onerror = rej; }); }
-function clearPhotos() { return new Promise((res, rej) => { const r = tx('readwrite').clear(); r.onsuccess = res; r.onerror = rej; }); }
+function ptx(m){ return db.transaction(STORE,m).objectStore(STORE); }
+function stx(m){ return db.transaction(SSTORE,m).objectStore(SSTORE); }
+function addPhoto(p){ return new Promise((res,rej)=>{ const r=ptx('readwrite').add(p); r.onsuccess=res; r.onerror=rej; }); }
+function getAllPhotos(){ return new Promise((res,rej)=>{ const r=ptx('readonly').getAll(); r.onsuccess=()=>res(r.result); r.onerror=rej; }); }
+function deletePhoto(id){ return new Promise((res,rej)=>{ const r=ptx('readwrite').delete(id); r.onsuccess=res; r.onerror=rej; }); }
+function clearStore(store){ return new Promise((res,rej)=>{ const r=db.transaction(store,'readwrite').objectStore(store).clear(); r.onsuccess=res; r.onerror=rej; }); }
+function putSession(s){ return new Promise((res,rej)=>{ const r=stx('readwrite').put(s); r.onsuccess=res; r.onerror=rej; }); }
+function getAllSessions(){ return new Promise((res,rej)=>{ const r=stx('readonly').getAll(); r.onsuccess=()=>res(r.result); r.onerror=rej; }); }
 
-// ---------- State ----------
+// ============ State ============
 let stream=null, intervalId=null, countdownId=null;
 let intervalSec=60, secsLeft=0, shotCount=0, wakeLock=null, recording=false;
 let hidePreview=false, autoDim=true, capW=480, capQ=0.4, dimTimer=null;
-let lastSig=null, staleStreak=0;
+let lastSig=null, staleStreak=0, currentSession=null;
 
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 const video=$('video'), toggleBtn=$('toggleBtn'), statusDot=$('statusDot'), statusText=$('statusText');
-const shotCountEl=$('shotCount'), nextShotEl=$('nextShot'), hint=$('hint'), grid=$('grid'), flash=$('flash');
-const cameraWrap=$('cameraWrap'), pcLabel=$('pcLabel'), dimmer=$('dimmer'), toast=$('toast'), galleryTitle=$('galleryTitle');
+const shotCountEl=$('shotCount'), nextShotEl=$('nextShot'), hint=$('hint'), flash=$('flash');
+const cameraWrap=$('cameraWrap'), pcLabel=$('pcLabel'), dimmer=$('dimmer'), toast=$('toast');
+const galleryTitle=$('galleryTitle'), sessionsEl=$('sessions');
 
-function showToast(msg, ms=2200){ toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'), ms); }
+function showToast(msg,ms=2200){ toast.textContent=msg; toast.classList.add('show'); clearTimeout(showToast._t); showToast._t=setTimeout(()=>toast.classList.remove('show'),ms); }
 
-// ---------- Settings toggles ----------
-$('hidePreview').addEventListener('change', e => {
-  hidePreview = e.target.checked;
-  cameraWrap.classList.toggle('hidden-preview', hidePreview);
-});
-$('autoDim').addEventListener('change', e => { autoDim = e.target.checked; });
+// ============ Settings ============
+$('hidePreview').addEventListener('change',e=>{ hidePreview=e.target.checked; cameraWrap.classList.toggle('hidden-preview',hidePreview); });
+$('autoDim').addEventListener('change',e=>{ autoDim=e.target.checked; });
+$('intervalRow').addEventListener('click',e=>{ const b=e.target.closest('.seg-btn'); if(!b||b.disabled)return; $('intervalRow').querySelectorAll('.seg-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); intervalSec=parseInt(b.dataset.sec,10); });
+$('qualityRow').addEventListener('click',e=>{ const b=e.target.closest('.seg-btn'); if(!b||b.disabled)return; $('qualityRow').querySelectorAll('.seg-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); capW=parseInt(b.dataset.w,10); capQ=parseFloat(b.dataset.q); });
 
-$('intervalRow').addEventListener('click', e => {
-  const b=e.target.closest('.seg-btn'); if(!b||b.disabled) return;
-  $('intervalRow').querySelectorAll('.seg-btn').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); intervalSec=parseInt(b.dataset.sec,10);
-});
-$('qualityRow').addEventListener('click', e => {
-  const b=e.target.closest('.seg-btn'); if(!b||b.disabled) return;
-  $('qualityRow').querySelectorAll('.seg-btn').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); capW=parseInt(b.dataset.w,10); capQ=parseFloat(b.dataset.q);
-});
-
-// ---------- Camera ----------
-async function startCamera() {
-  stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode:'user', width:{ideal:capW}, height:{ideal:Math.round(capW*3/4)} }, audio:false
-  });
-  video.srcObject = stream; await video.play();
+// ============ Camera ============
+async function startCamera(){
+  stream=await navigator.mediaDevices.getUserMedia({ video:{facingMode:'user',width:{ideal:capW},height:{ideal:Math.round(capW*3/4)}}, audio:false });
+  video.srcObject=stream; await video.play();
 }
 function stopCamera(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } }
 
-// 撮影直前に「最新フレーム」を確実に取り込むための待機
 function waitForFreshFrame(timeout=700){
   return new Promise(resolve=>{
-    let done=false;
-    const finish=()=>{ if(!done){ done=true; resolve(); } };
-    if(typeof video.requestVideoFrameCallback === 'function'){
-      try { video.requestVideoFrameCallback(()=>finish()); } catch(e){ finish(); }
-    } else {
-      requestAnimationFrame(()=>requestAnimationFrame(finish));
-    }
-    setTimeout(finish, timeout); // 保険: いつまでも待たない
+    let done=false; const finish=()=>{ if(!done){ done=true; resolve(); } };
+    if(typeof video.requestVideoFrameCallback==='function'){ try{ video.requestVideoFrameCallback(()=>finish()); }catch(e){ finish(); } }
+    else { requestAnimationFrame(()=>requestAnimationFrame(finish)); }
+    setTimeout(finish,timeout);
   });
 }
-
-// 画像の簡易シグネチャ(数点をサンプルして "前回と同じか" を判定)
-function frameSignature(ctx, w, h){
-  try {
-    const pts=[[w>>2,h>>2],[w>>1,h>>1],[(3*w)>>2,(3*h)>>2],[(3*w)>>2,h>>2],[w>>2,(3*h)>>2]];
-    let s='';
-    pts.forEach(([x,y])=>{ const d=ctx.getImageData(x,y,1,1).data; s+=d[0]+','+d[1]+','+d[2]+'|'; });
-    return s;
-  } catch(e){ return null; }
+function frameSignature(ctx,w,h){
+  try{ const pts=[[w>>2,h>>2],[w>>1,h>>1],[(3*w)>>2,(3*h)>>2],[(3*w)>>2,h>>2],[w>>2,(3*h)>>2]]; let s='';
+    pts.forEach(([x,y])=>{ const d=ctx.getImageData(x,y,1,1).data; s+=d[0]+','+d[1]+','+d[2]+'|'; }); return s;
+  }catch(e){ return null; }
 }
 
-async function capture() {
-  if(!video.videoWidth || !recording) return;
-
-  // まず最新フレームを待ってから描画する(暗転・省電力でも新しい映像を取り込む)
-  await waitForFreshFrame();
-  if(!recording) return;
-
+async function capture(){
+  if(!video.videoWidth||!recording) return;
+  await waitForFreshFrame(); if(!recording) return;
   const w=capW, h=Math.round(video.videoHeight*(capW/video.videoWidth));
   const c=document.createElement('canvas'); c.width=w; c.height=h;
-  const ctx=c.getContext('2d');
-  ctx.drawImage(video,0,0,w,h);
-
-  // 前回と同じフレームなら、もう一度だけフレームを待って撮り直す(二重の保険)
+  const ctx=c.getContext('2d'); ctx.drawImage(video,0,0,w,h);
   let sig=frameSignature(ctx,w,h);
-  if(sig && sig===lastSig){
-    await waitForFreshFrame(500);
-    if(!recording) return;
-    ctx.drawImage(video,0,0,w,h);
-    sig=frameSignature(ctx,w,h);
-  }
-
-  // それでも同じなら「更新が止まっている」とみなしてカウント
-  if(sig && sig===lastSig){ staleStreak++; } else { staleStreak=0; }
-  lastSig = sig;
-
-  if(staleStreak>=3){
-    hint.textContent='カメラ映像の更新が止まっている可能性があります。画面を一度タッチするか、記録を入れ直してください。';
-  }
-
-  const dataUrl=c.toDataURL('image/jpeg', capQ);
-  const photo={ id:Date.now(), t:Date.now(), img:dataUrl };
-  addPhoto(photo).then(()=>{
-    shotCount++; shotCountEl.textContent=shotCount+' 枚';
-    prependThumb(photo); updateGalleryTitle();
-    if(!hidePreview){ flash.classList.remove('fire'); void flash.offsetWidth; flash.classList.add('fire'); }
-  });
+  if(sig&&sig===lastSig){ await waitForFreshFrame(500); if(!recording) return; ctx.drawImage(video,0,0,w,h); sig=frameSignature(ctx,w,h); }
+  if(sig&&sig===lastSig){ staleStreak++; } else { staleStreak=0; }
+  lastSig=sig;
+  if(staleStreak>=3){ hint.textContent='カメラ映像の更新が止まっている可能性があります。画面を一度タッチするか、記録を入れ直してください。'; }
+  const dataUrl=c.toDataURL('image/jpeg',capQ);
+  const now=Date.now();
+  const photo={ id:now, t:now, img:dataUrl, sid:currentSession?currentSession.id:null };
+  await addPhoto(photo);
+  shotCount++; shotCountEl.textContent=shotCount+' 枚';
+  if(currentSession){ currentSession.count=shotCount; currentSession.end=now; putSession(currentSession); }
+  renderGallery();
+  if(!hidePreview){ flash.classList.remove('fire'); void flash.offsetWidth; flash.classList.add('fire'); }
 }
 
-// ---------- Wake Lock ----------
+// ============ Wake Lock ============
 async function acquireWakeLock(){ try{ if('wakeLock' in navigator) wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
 function releaseWakeLock(){ if(wakeLock){ wakeLock.release(); wakeLock=null; } }
-document.addEventListener('visibilitychange', async()=>{ if(recording&&document.visibilityState==='visible') await acquireWakeLock(); });
+document.addEventListener('visibilitychange',async()=>{ if(recording&&document.visibilityState==='visible') await acquireWakeLock(); });
 
-// ---------- Dimmer (省電力・タッチで解除) ----------
-function scheduleDim(delay=8000){
-  if(!autoDim||!recording) return;
-  clearTimeout(dimTimer);
-  dimTimer=setTimeout(()=>{ if(recording&&autoDim) dimmer.classList.add('on'); }, delay);
-}
+// ============ Dimmer ============
+function scheduleDim(delay=8000){ if(!autoDim||!recording) return; clearTimeout(dimTimer); dimTimer=setTimeout(()=>{ if(recording&&autoDim) dimmer.classList.add('on'); },delay); }
 function wakeScreen(){ dimmer.classList.remove('on'); scheduleDim(); }
-dimmer.addEventListener('click', wakeScreen);
-document.body.addEventListener('touchstart', ()=>{ if(dimmer.classList.contains('on')) wakeScreen(); }, {passive:true});
+dimmer.addEventListener('click',wakeScreen);
+document.body.addEventListener('touchstart',()=>{ if(dimmer.classList.contains('on')) wakeScreen(); },{passive:true});
 
-// ---------- Recording ----------
-async function start() {
-  try{ await startCamera(); }
-  catch(e){ hint.textContent='カメラにアクセスできませんでした。Safariのカメラ許可を確認してください。'; return; }
+// ============ Recording ============
+async function start(){
+  try{ await startCamera(); }catch(e){ hint.textContent='カメラにアクセスできませんでした。Safariのカメラ許可を確認してください。'; return; }
   await acquireWakeLock();
   recording=true; shotCount=0; shotCountEl.textContent='0 枚'; lastSig=null; staleStreak=0;
+  const now=Date.now();
+  currentSession={ id:now, start:now, end:now, count:0 };
+  await putSession(currentSession);
   toggleBtn.textContent='記録を停止'; toggleBtn.classList.add('stop');
   statusDot.classList.add('recording'); statusText.textContent='記録中';
   cameraWrap.classList.add('rec'); pcLabel.textContent='記録中';
@@ -391,84 +394,158 @@ async function start() {
   intervalId=setInterval(()=>{ capture(); secsLeft=intervalSec; }, intervalSec*1000);
   scheduleDim();
 }
-function stop() {
+async function stop(){
   recording=false; clearInterval(intervalId); clearInterval(countdownId); clearTimeout(dimTimer);
   stopCamera(); releaseWakeLock(); dimmer.classList.remove('on');
+  if(currentSession){ currentSession.end=Date.now(); currentSession.count=shotCount; await putSession(currentSession); }
+  currentSession=null;
   toggleBtn.textContent='記録を開始'; toggleBtn.classList.remove('stop');
   statusDot.classList.remove('recording'); statusText.textContent='停止中';
   cameraWrap.classList.remove('rec'); pcLabel.textContent='プレビュー非表示';
   nextShotEl.textContent='';
   hint.textContent='開始するとカメラ許可を求められます。画面はつけたままにしてください。';
   document.querySelectorAll('#intervalRow .seg-btn, #qualityRow .seg-btn, #hidePreview').forEach(b=>b.disabled=false);
+  renderGallery();
 }
-function tickCountdown() {
-  const m=Math.floor(secsLeft/60), s=secsLeft%60;
-  nextShotEl.textContent='次: '+m+':'+String(s).padStart(2,'0');
-  if(secsLeft>0) secsLeft--;
-}
-toggleBtn.addEventListener('click', ()=> recording ? stop() : start());
+function tickCountdown(){ const m=Math.floor(secsLeft/60),s=secsLeft%60; nextShotEl.textContent='次: '+m+':'+String(s).padStart(2,'0'); if(secsLeft>0) secsLeft--; }
+toggleBtn.addEventListener('click',()=> recording?stop():start());
 
-// ---------- Gallery ----------
-function fmtTime(t){ const d=new Date(t); return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+// ============ 時刻フォーマット ============
+function fmtClock(t){ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function fmtDate(t){ const d=new Date(t); return (d.getMonth()+1)+'/'+d.getDate(); }
+function fmtCell(t){ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function fmtFile(t){ const d=new Date(t); const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
-function makeCell(p){
-  const cell=document.createElement('div'); cell.className='cell'; cell.dataset.id=p.id;
-  cell.innerHTML='<img src="'+p.img+'" alt=""><span class="time">'+fmtTime(p.t)+'</span>';
-  cell.addEventListener('click', ()=>openLightbox(p)); return cell;
-}
-function prependThumb(p){ const e=grid.querySelector('.empty'); if(e)e.remove(); grid.prepend(makeCell(p)); }
-async function updateGalleryTitle(){
-  const photos=await getAllPhotos();
-  let bytes=0; photos.forEach(p=>{ bytes += Math.round((p.img.length-22)*3/4); });
-  const mb=bytes/1024/1024;
-  galleryTitle.textContent = `記録した写真 (${photos.length}枚 / 約${mb<1?(bytes/1024).toFixed(0)+'KB':mb.toFixed(1)+'MB'})`;
-}
+function fmtDur(ms){ const m=Math.round(ms/60000); if(m<60) return m+'分'; return Math.floor(m/60)+'時間'+(m%60)+'分'; }
+
+// ============ Gallery (セッションごと) ============
+let viewList=[]; // ライトボックス用: 現在表示中の全写真(新しい順)を保持
+
 async function renderGallery(){
-  const photos=(await getAllPhotos()).sort((a,b)=>b.t-a.t);
-  grid.innerHTML='';
-  if(!photos.length){ grid.innerHTML='<div class="empty" style="grid-column:1/-1">まだ写真がありません</div>'; }
-  else photos.forEach(p=>grid.appendChild(makeCell(p)));
-  updateGalleryTitle();
-}
+  const [photos, sessions]=await Promise.all([getAllPhotos(), getAllSessions()]);
+  photos.sort((a,b)=>b.t-a.t);
+  viewList=photos.slice();
 
-// ---------- Lightbox ----------
-const lightbox=$('lightbox'), lbImg=$('lbImg'), lbMeta=$('lbMeta');
-let currentPhoto=null;
-function openLightbox(p){ currentPhoto=p; lbImg.src=p.img; lbMeta.textContent=fmtTime(p.t); lightbox.classList.add('open'); }
-$('lbClose').addEventListener('click', ()=>lightbox.classList.remove('open'));
-$('lbDelete').addEventListener('click', async()=>{ if(!currentPhoto)return; await deletePhoto(currentPhoto.id); lightbox.classList.remove('open'); renderGallery(); });
-lightbox.addEventListener('click', e=>{ if(e.target===lightbox) lightbox.classList.remove('open'); });
+  // 合計容量
+  let bytes=0; photos.forEach(p=>{ bytes+=Math.round((p.img.length-22)*3/4); });
+  const mb=bytes/1024/1024;
+  galleryTitle.textContent=`記録した写真 (${photos.length}枚 / 約${mb<1?(bytes/1024).toFixed(0)+'KB':mb.toFixed(1)+'MB'})`;
 
-// ---------- まとめて保存 (ZIP) ----------
-$('saveBtn').addEventListener('click', async()=>{
-  const photos=(await getAllPhotos()).sort((a,b)=>a.t-b.t);
-  if(!photos.length){ showToast('保存する写真がありません'); return; }
-  showToast('ZIPを作成中…');
-  try{
-    const zip=new JSZip();
-    photos.forEach(p=>{ const b64=p.img.split(',')[1]; zip.file(`study_${fmtFile(p.t)}.jpg`, b64, {base64:true}); });
-    const blob=await zip.generateAsync({type:'blob'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url; a.download=`study-photos_${fmtFile(Date.now())}.zip`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url), 4000);
-    showToast(`${photos.length}枚をZIPに保存しました`);
-  }catch(e){ showToast('保存に失敗しました'); }
-});
+  // セッションごとにグループ化
+  const byId={}; sessions.forEach(s=>byId[s.id]=s);
+  const groups=new Map(); // sid -> {session, photos[]}
+  photos.forEach(p=>{
+    const key=p.sid==null?'legacy':p.sid;
+    if(!groups.has(key)) groups.set(key,{sid:p.sid, session:p.sid!=null?byId[p.sid]:null, photos:[]});
+    groups.get(key).photos.push(p);
+  });
 
-$('clearBtn').addEventListener('click', async()=>{ if(confirm('保存したすべての写真を削除しますか？')){ await clearPhotos(); renderGallery(); } });
+  if(photos.length===0){ sessionsEl.innerHTML='<div class="empty">まだ写真がありません</div>'; return; }
 
-// ---------- Service Worker (オフライン対応) ----------
-if('serviceWorker' in navigator){
-  window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('./sw.js').catch(()=>{ /* 登録失敗時も通常動作は継続 */ });
+  // 新しいセッション順に並べる
+  const arr=[...groups.values()].sort((a,b)=>{
+    const ta=a.photos[0]?a.photos[0].t:0, tb=b.photos[0]?b.photos[0].t:0; return tb-ta;
+  });
+
+  sessionsEl.innerHTML='';
+  arr.forEach(g=>{
+    const sec=document.createElement('div'); sec.className='session';
+    const bar=document.createElement('div'); bar.className='session-bar';
+    let timeLabel, subLabel;
+    if(g.session){
+      const s=g.session;
+      timeLabel=`${fmtDate(s.start)} ${fmtClock(s.start)} 〜 ${fmtClock(s.end)}`;
+      const active=recording&&currentSession&&currentSession.id===s.id;
+      subLabel=`${g.photos.length}枚 ・ ${fmtDur(s.end-s.start)}${active?' ・ 記録中':''}`;
+    } else {
+      timeLabel='以前の記録';
+      subLabel=`${g.photos.length}枚`;
+    }
+    bar.innerHTML=`<div class="sess-meta"><div class="sess-time">${timeLabel}</div><div class="sess-sub">${subLabel}</div></div>`;
+    const saveBtn=document.createElement('button'); saveBtn.className='sess-save'; saveBtn.textContent='この区切りを保存';
+    saveBtn.addEventListener('click', ()=>saveZip(g.photos, g.session?('session_'+fmtFile(g.session.start)):'legacy'));
+    bar.appendChild(saveBtn);
+    sec.appendChild(bar);
+
+    const grid=document.createElement('div'); grid.className='grid';
+    g.photos.forEach(p=>{
+      const cell=document.createElement('div'); cell.className='cell';
+      cell.innerHTML=`<img src="${p.img}" alt=""><span class="time">${fmtCell(p.t)}</span>`;
+      cell.addEventListener('click', ()=>openLightbox(p.id));
+      grid.appendChild(cell);
+    });
+    sec.appendChild(grid);
+    sessionsEl.appendChild(sec);
   });
 }
 
-// ---------- Init ----------
+// ============ ZIP保存 ============
+async function saveZip(photos, nameBase){
+  if(!photos||!photos.length){ showToast('保存する写真がありません'); return; }
+  const sorted=[...photos].sort((a,b)=>a.t-b.t);
+  showToast('ZIPを作成中…');
+  try{
+    const zip=new JSZip();
+    sorted.forEach(p=>{ zip.file(`study_${fmtFile(p.t)}.jpg`, p.img.split(',')[1], {base64:true}); });
+    const blob=await zip.generateAsync({type:'blob'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download=`${nameBase}_${fmtFile(Date.now())}.zip`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    showToast(`${sorted.length}枚をZIPに保存しました`);
+  }catch(e){ showToast('保存に失敗しました'); }
+}
+$('saveAllBtn').addEventListener('click', async()=>{ const photos=await getAllPhotos(); saveZip(photos,'study-all'); });
+$('clearBtn').addEventListener('click', async()=>{ if(confirm('保存したすべての写真と区切り記録を削除しますか？')){ await clearStore(STORE); await clearStore(SSTORE); renderGallery(); } });
+
+// ============ Lightbox (スワイプで前後) ============
+const lightbox=$('lightbox'), lbTrack=$('lbTrack'), lbStage=$('lbStage');
+const lbMeta=$('lbMeta'), lbCount=$('lbCount'), lbPrev=$('lbPrev'), lbNext=$('lbNext');
+let lbIndex=0, dragX=0, startX=0, dragging=false;
+
+function openLightbox(id){
+  lbIndex=viewList.findIndex(p=>p.id===id); if(lbIndex<0) lbIndex=0;
+  buildTrack(); lightbox.classList.add('open'); updateLb();
+}
+function buildTrack(){
+  lbTrack.innerHTML='';
+  viewList.forEach(p=>{
+    const s=document.createElement('div'); s.className='lb-slide';
+    s.innerHTML=`<img src="${p.img}" alt="">`; lbTrack.appendChild(s);
+  });
+}
+function updateLb(animate=true){
+  lbTrack.style.transition=animate?'transform .25s ease':'none';
+  lbTrack.style.transform=`translateX(${-lbIndex*100}%)`;
+  const p=viewList[lbIndex];
+  if(p){ lbMeta.textContent=`${fmtDate(p.t)} ${fmtClock(p.t)}`; lbCount.textContent=`${lbIndex+1} / ${viewList.length}`; }
+  lbPrev.disabled=lbIndex<=0; lbNext.disabled=lbIndex>=viewList.length-1;
+}
+function go(delta){ const n=lbIndex+delta; if(n<0||n>=viewList.length) return; lbIndex=n; updateLb(); }
+lbPrev.addEventListener('click',()=>go(-1));
+lbNext.addEventListener('click',()=>go(1));
+
+// スワイプ
+lbStage.addEventListener('touchstart',e=>{ if(e.touches.length!==1)return; dragging=true; startX=e.touches[0].clientX; dragX=0; lbTrack.style.transition='none'; },{passive:true});
+lbStage.addEventListener('touchmove',e=>{ if(!dragging)return; dragX=e.touches[0].clientX-startX; const w=lbStage.clientWidth; lbTrack.style.transform=`translateX(${-lbIndex*100 + (dragX/w)*100}%)`; },{passive:true});
+lbStage.addEventListener('touchend',()=>{ if(!dragging)return; dragging=false; const w=lbStage.clientWidth; if(Math.abs(dragX)>w*0.2){ go(dragX<0?1:-1); } else { updateLb(); } dragX=0; });
+
+// キーボード(PC確認用)
+document.addEventListener('keydown',e=>{ if(!lightbox.classList.contains('open'))return; if(e.key==='ArrowLeft')go(-1); if(e.key==='ArrowRight')go(1); if(e.key==='Escape')lightbox.classList.remove('open'); });
+
+$('lbClose').addEventListener('click',()=>lightbox.classList.remove('open'));
+$('lbDelete').addEventListener('click',async()=>{
+  const p=viewList[lbIndex]; if(!p)return;
+  await deletePhoto(p.id);
+  lightbox.classList.remove('open');
+  renderGallery();
+});
+
+// ============ Service Worker ============
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }); }
+
+// ============ Init ============
 (async()=>{ await openDB(); await renderGallery(); })();
-window.addEventListener('beforeunload', ()=>{ stopCamera(); releaseWakeLock(); });
+window.addEventListener('beforeunload',()=>{ stopCamera(); releaseWakeLock(); });
 </script>
 </body>
 </html>
